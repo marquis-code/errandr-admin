@@ -966,7 +966,7 @@
                 v-if="selectedOrder.type !== 'custom_errand' && Number(selectedOrder.packagingFee) > 0" 
                 class="flex justify-between items-center text-gray-600"
               >
-                <span class="font-medium">Food Pack / Container Packaging</span>
+                <span class="font-medium">{{ packagingLabel(selectedOrder) }}</span>
                 <span class="font-bold text-gray-900 font-mono">₦{{ Number(selectedOrder.packagingFee).toLocaleString() }}</span>
               </div>
 
@@ -2139,6 +2139,16 @@ const selectedType = ref('all');
 const selectedCustomer = ref('');
 const selectedVendor = ref('');
 const selectedErrander = ref('');
+
+/** The packaging line means different things per store: a food pack is a container, a vendor pack is a bag. */
+const packagingLabel = (order: any) => {
+  const kind = String(
+    order?.vendor?.category || order?.vendor?.vendorType || order?.vendorCategory || order?.vendorType || '',
+  ).toLowerCase();
+  if (kind === 'pharmacy') return 'Packaging';
+  if (kind === 'restaurant' || kind === 'food' || kind === 'snacks') return 'Food Pack / Container Packaging';
+  return 'Packaging';
+};
 
 const selectedOrder = ref<any>(null);
 const modalOrder = ref<any>(null);
