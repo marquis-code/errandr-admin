@@ -66,6 +66,51 @@
         </div>
       </div>
 
+      <!-- Pharmacy licence: the reviewer should not have to approve a regulated store blind -->
+      <div
+        v-if="String(vendor.category || vendor.vendorType).toLowerCase() === 'pharmacy'"
+        class="bg-white p-6 rounded-2xl border flex flex-col gap-4"
+        :class="licenceComplete ? 'border-emerald-100' : 'border-rose-200'"
+      >
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-gray-900 uppercase tracking-wider">Pharmacy licence</h3>
+            <p class="mt-1 text-xs text-gray-500">Check these against the PCN register before approving.</p>
+          </div>
+          <span
+            class="shrink-0 rounded-full px-3 py-1 text-[11px] font-bold"
+            :class="licenceComplete ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'"
+          >
+            {{ licenceComplete ? 'On file' : 'Missing' }}
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <p class="text-xs font-semibold text-gray-500 mb-1">PCN premises licence</p>
+            <p class="text-sm font-medium text-gray-900">{{ vendor.pharmacyLicence?.pcnPremisesLicence || 'Not provided' }}</p>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-gray-500 mb-1">Superintendent pharmacist</p>
+            <p class="text-sm font-medium text-gray-900">{{ vendor.pharmacyLicence?.superintendentPharmacist || 'Not provided' }}</p>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-gray-500 mb-1">Registration number</p>
+            <p class="text-sm font-medium text-gray-900">{{ vendor.pharmacyLicence?.superintendentRegNumber || 'Not provided' }}</p>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-gray-500 mb-1">Licence expires</p>
+            <p class="text-sm font-medium" :class="licenceExpired ? 'text-rose-600' : 'text-gray-900'">
+              {{ vendor.pharmacyLicence?.licenceExpiresAt ? new Date(vendor.pharmacyLicence.licenceExpiresAt).toLocaleDateString() : 'Not provided' }}
+            </p>
+          </div>
+        </div>
+
+        <p v-if="licenceExpired" class="rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+          This licence has expired. Do not approve until a current one is uploaded.
+        </p>
+      </div>
+
       <!-- Tabs Navigation -->
       <div class="flex border-b border-gray-100">
         <button 
@@ -262,7 +307,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { admin_api } from '@/api_factory/modules/admin';
 import { GATEWAY_ENDPOINT_WITH_AUTH } from '@/api_factory/axios.config';
@@ -296,6 +341,15 @@ const tabs = [
   { key: 'wallet', label: 'Wallet Activities' }
 ];
 const activeTab = ref('overview');
+
+const licenceComplete = computed(() =>
+  Boolean(vendor.value?.pharmacyLicence?.pcnPremisesLicence && vendor.value?.pharmacyLicence?.superintendentPharmacist),
+)
+
+const licenceExpired = computed(() => {
+  const expiry = vendor.value?.pharmacyLicence?.licenceExpiresAt
+  return expiry ? new Date(expiry).getTime() < Date.now() : false
+})
 
 const confirmModal = ref({
   isOpen: false,
