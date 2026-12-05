@@ -1054,6 +1054,31 @@
           <strong>₦{{ Math.round(1000 * (form.consultationCommissionPercentage || 0) / 100) }}</strong> and the pharmacy receives
           <strong>₦{{ 1000 - Math.round(1000 * (form.consultationCommissionPercentage || 0) / 100) }}</strong>.
         </div>
+
+        <div class="mt-4 border-t border-gray-100 pt-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <label class="text-sm font-bold text-gray-900 lowercase">consultation service fee (₦)</label>
+              <p class="text-[11px] text-gray-500 mt-0.5">
+                charged to the customer on top of the pharmacist's price — not deducted from it
+              </p>
+            </div>
+            <span class="text-[10px] font-bold text-[#FF5C1A] bg-orange-50 px-2 py-0.5 rounded">customer pays</span>
+          </div>
+          <div class="relative mt-2 max-w-sm">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-sm">₦</span>
+            <input
+              v-model.number="form.consultationServiceFee"
+              type="number" required min="0"
+              class="w-full pl-9 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-base font-bold text-gray-900 focus:border-[#FF5C1A] outline-none"
+            />
+          </div>
+          <div class="mt-2 text-[11px] text-gray-700 bg-gray-50 p-2.5 rounded-lg border border-gray-100">
+            A ₦1,000 consultation costs the student
+            <strong>₦{{ (1000 + (form.consultationServiceFee || 0)).toLocaleString() }}</strong>:
+            ₦1,000 to the pharmacy's price, ₦{{ (form.consultationServiceFee || 0).toLocaleString() }} platform fee.
+          </div>
+        </div>
       </div>
 
       <!-- SECTION 5: REAL-TIME ORDER ECONOMICS & REVENUE SIMULATOR -->
@@ -3078,6 +3103,7 @@ const form = reactive({
   customErrandCommissionPercentage: 20,
   serviceBusinessCommissionPercentage: 15,
   consultationCommissionPercentage: 15,
+  consultationServiceFee: 150,
   customErrandSafetyBufferPercentage: 0,
   minCustomErrandFee: 400,
   enableTransferFee: true,
@@ -3346,6 +3372,7 @@ const pricingChangesCount = computed(() => {
   if (form.customErrandCustomerFee !== originalForm.customErrandCustomerFee) count++;
   if (form.serviceBusinessCommissionPercentage !== originalForm.serviceBusinessCommissionPercentage) count++;
   if (form.consultationCommissionPercentage !== originalForm.consultationCommissionPercentage) count++;
+  if (form.consultationServiceFee !== originalForm.consultationServiceFee) count++;
   if (form.customErrandSafetyBufferPercentage !== originalForm.customErrandSafetyBufferPercentage) count++;
   if (form.interceptionEnabled !== originalForm.interceptionEnabled) count++;
   if (form.interceptionFirstErranderPercentage !== originalForm.interceptionFirstErranderPercentage) count++;
