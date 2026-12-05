@@ -1028,6 +1028,34 @@
         </div>
       </div>
 
+      <!-- Consultation commission: what Erranders keeps when a pharmacy sells time -->
+      <div class="bg-white p-6 sm:p-8 rounded-[2rem] border border-gray-100 space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <label class="text-sm font-bold text-gray-900 lowercase">pharmacist consultation commission (%)</label>
+            </div>
+            <p class="text-[11px] text-gray-500 mt-0.5">
+              platform commission on a paid consultation; the rest is credited to the pharmacy's wallet
+            </p>
+          </div>
+          <span class="text-[10px] font-bold text-[#FF5C1A] bg-orange-50 px-2 py-0.5 rounded">pharmacy time</span>
+        </div>
+        <div class="relative max-w-sm">
+          <span class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-sm">%</span>
+          <input
+            v-model.number="form.consultationCommissionPercentage"
+            type="number" required min="0" max="100"
+            class="w-full px-4 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-xl text-base font-bold text-gray-900 focus:border-[#FF5C1A] outline-none"
+          />
+        </div>
+        <div class="text-[11px] text-gray-700 bg-gray-50 p-2.5 rounded-lg border border-gray-100">
+          On a ₦1,000 consultation, Erranders keeps
+          <strong>₦{{ Math.round(1000 * (form.consultationCommissionPercentage || 0) / 100) }}</strong> and the pharmacy receives
+          <strong>₦{{ 1000 - Math.round(1000 * (form.consultationCommissionPercentage || 0) / 100) }}</strong>.
+        </div>
+      </div>
+
       <!-- SECTION 5: REAL-TIME ORDER ECONOMICS & REVENUE SIMULATOR -->
       <div class="bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 p-6 sm:p-8 rounded-[2rem] text-white space-y-6 border border-gray-800 shadow-2xl relative overflow-hidden">
         <div class="absolute -right-20 -bottom-20 w-80 h-80 bg-[#FF5C1A]/10 rounded-full blur-3xl pointer-events-none"></div>
@@ -3049,6 +3077,7 @@ const form = reactive({
   commissionFlatFee: 0,
   customErrandCommissionPercentage: 20,
   serviceBusinessCommissionPercentage: 15,
+  consultationCommissionPercentage: 15,
   customErrandSafetyBufferPercentage: 0,
   minCustomErrandFee: 400,
   enableTransferFee: true,
@@ -3316,6 +3345,7 @@ const pricingChangesCount = computed(() => {
   if (form.customErrandCommissionPercentage !== originalForm.customErrandCommissionPercentage) count++;
   if (form.customErrandCustomerFee !== originalForm.customErrandCustomerFee) count++;
   if (form.serviceBusinessCommissionPercentage !== originalForm.serviceBusinessCommissionPercentage) count++;
+  if (form.consultationCommissionPercentage !== originalForm.consultationCommissionPercentage) count++;
   if (form.customErrandSafetyBufferPercentage !== originalForm.customErrandSafetyBufferPercentage) count++;
   if (form.interceptionEnabled !== originalForm.interceptionEnabled) count++;
   if (form.interceptionFirstErranderPercentage !== originalForm.interceptionFirstErranderPercentage) count++;
