@@ -1058,25 +1058,46 @@
         <div class="mt-4 border-t border-gray-100 pt-4">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <label class="text-sm font-bold text-gray-900 lowercase">consultation service fee (₦)</label>
+              <label class="text-sm font-bold text-gray-900 lowercase">consultation service fee</label>
               <p class="text-[11px] text-gray-500 mt-0.5">
                 charged to the customer on top of the pharmacist's price — not deducted from it
               </p>
             </div>
             <span class="text-[10px] font-bold text-[#FF5C1A] bg-orange-50 px-2 py-0.5 rounded">customer pays</span>
           </div>
+
+          <!-- How the fee is calculated. Switchable without a deploy. -->
+          <div class="mt-2 inline-flex rounded-xl border border-gray-200 p-0.5">
+            <button
+              type="button"
+              class="rounded-lg px-3 py-1.5 text-[11.5px] font-bold"
+              :class="form.consultationServiceFeeType === 'flat' ? 'bg-gray-900 text-white' : 'text-gray-600'"
+              @click="form.consultationServiceFeeType = 'flat'"
+            >Flat fee</button>
+            <button
+              type="button"
+              class="rounded-lg px-3 py-1.5 text-[11.5px] font-bold"
+              :class="form.consultationServiceFeeType === 'percentage' ? 'bg-gray-900 text-white' : 'text-gray-600'"
+              @click="form.consultationServiceFeeType = 'percentage'"
+            >Percentage</button>
+          </div>
+
           <div class="relative mt-2 max-w-sm">
-            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-sm">₦</span>
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-sm">
+              {{ form.consultationServiceFeeType === 'percentage' ? '%' : '₦' }}
+            </span>
             <input
               v-model.number="form.consultationServiceFee"
-              type="number" required min="0"
+              type="number" required min="0" :max="form.consultationServiceFeeType === 'percentage' ? 100 : undefined"
               class="w-full pl-9 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-base font-bold text-gray-900 focus:border-[#FF5C1A] outline-none"
             />
           </div>
+
           <div class="mt-2 text-[11px] text-gray-700 bg-gray-50 p-2.5 rounded-lg border border-gray-100">
             A ₦1,000 consultation costs the student
-            <strong>₦{{ (1000 + (form.consultationServiceFee || 0)).toLocaleString() }}</strong>:
-            ₦1,000 to the pharmacy's price, ₦{{ (form.consultationServiceFee || 0).toLocaleString() }} platform fee.
+            <strong>₦{{ exampleTotal.toLocaleString() }}</strong>:
+            ₦1,000 to the pharmacist, ₦{{ exampleFee.toLocaleString() }} platform fee
+            {{ form.consultationServiceFeeType === 'percentage' ? `(${form.consultationServiceFee || 0}%)` : '' }}.
           </div>
         </div>
       </div>
@@ -3104,6 +3125,7 @@ const form = reactive({
   serviceBusinessCommissionPercentage: 15,
   consultationCommissionPercentage: 15,
   consultationServiceFee: 150,
+  consultationServiceFeeType: 'flat' as 'flat' | 'percentage',
   customErrandSafetyBufferPercentage: 0,
   minCustomErrandFee: 400,
   enableTransferFee: true,
@@ -3373,6 +3395,7 @@ const pricingChangesCount = computed(() => {
   if (form.serviceBusinessCommissionPercentage !== originalForm.serviceBusinessCommissionPercentage) count++;
   if (form.consultationCommissionPercentage !== originalForm.consultationCommissionPercentage) count++;
   if (form.consultationServiceFee !== originalForm.consultationServiceFee) count++;
+  if (form.consultationServiceFeeType !== originalForm.consultationServiceFeeType) count++;
   if (form.customErrandSafetyBufferPercentage !== originalForm.customErrandSafetyBufferPercentage) count++;
   if (form.interceptionEnabled !== originalForm.interceptionEnabled) count++;
   if (form.interceptionFirstErranderPercentage !== originalForm.interceptionFirstErranderPercentage) count++;
@@ -3615,6 +3638,14 @@ const loadSettings = async () => {
 };
 
 // ─── Save Functions ────────────────
+const exampleFee = computed(() => {
+  const value = Number(form.consultationServiceFee) || 0;
+  return form.consultationServiceFeeType === 'percentage'
+    ? Math.round((1000 * Math.min(100, value)) / 100)
+    : value;
+});
+const exampleTotal = computed(() => 1000 + exampleFee.value);
+
 const saveSettings = async () => {
   saving.value = true;
   try {
