@@ -876,6 +876,19 @@
                   />
                   <span class="text-[10px] text-gray-400">blank = line total</span>
                 </div>
+
+                <label class="mt-2 block text-[10px] font-bold uppercase tracking-wider text-gray-400">Vendor keeps</label>
+                <div class="mt-1 flex items-center gap-1.5">
+                  <span class="text-[12px] font-bold text-gray-500">₦</span>
+                  <input
+                    v-model.number="vendorKeepsOverride"
+                    type="number"
+                    min="0"
+                    placeholder="auto"
+                    class="w-24 rounded-md border border-gray-200 px-2 py-1 text-[13px] font-black text-gray-900 outline-none focus:border-amber-500"
+                  />
+                  <span class="text-[10px] text-gray-400">items supplied + pack fee</span>
+                </div>
               </div>
 
               <div class="flex items-center justify-between gap-3 pt-1">
@@ -2179,6 +2192,7 @@ const unavailableRefund = computed(() =>
 
 /* The operator can state the exact figure: the customer's money must be right even when the basket maths is not. */
 const unavailableOverride = ref<number | null>(null);
+const vendorKeepsOverride = ref<number | null>(null);
 const refundToSend = computed(() => Number(unavailableOverride.value) > 0 ? Number(unavailableOverride.value) : unavailableRefund.value);
 
 const setUnavailable = (name: string, value: number, max: number) => {
@@ -2197,15 +2211,17 @@ const submitUnavailable = async () => {
       String((selectedOrder.value as any)._id),
       adjustments,
       Number(unavailableOverride.value) > 0 ? Number(unavailableOverride.value) : undefined,
+      Number(vendorKeepsOverride.value) >= 0 && vendorKeepsOverride.value !== null ? Number(vendorKeepsOverride.value) : undefined,
     );
     useToast().showToast({
       title: 'Order adjusted',
-      message: `Refunded ₦${Number(res?.data?.refunded || 0).toLocaleString()}, vendor payout reduced by ₦${Number(res?.data?.vendorReduction || 0).toLocaleString()}.`,
+      message: `Refunded ₦${Number(res?.data?.refunded || 0).toLocaleString()}. Vendor keeps ₦${Number(res?.data?.vendorShare || 0).toLocaleString()}.`,
       toastType: 'success',
     } as any);
 
     unavailableDraft.value = {};
     unavailableOverride.value = null;
+    vendorKeepsOverride.value = null;
     unavailableOpen.value = false;
     const refreshed = await orders_api.getOrder(String((selectedOrder.value as any)._id));
     selectedOrder.value = refreshed?.data || selectedOrder.value;
