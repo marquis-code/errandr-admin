@@ -1093,6 +1093,35 @@
             />
           </div>
 
+          <!-- Hosted stores: shops that are not onboarded, paid by the platform on the customer's behalf. -->
+          <div class="mt-5 border-t border-gray-100 pt-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <label class="text-sm font-bold text-gray-900 lowercase">hosted store fee</label>
+                <p class="text-[11px] text-gray-500 mt-0.5">charged on a hosted-store order, on top of the shopped items and the ninja's fee</p>
+              </div>
+              <span class="text-[10px] font-bold text-[#FF5C1A] bg-orange-50 px-2 py-0.5 rounded">platform</span>
+            </div>
+
+            <div class="mt-2 inline-flex rounded-xl border border-gray-200 p-0.5">
+              <button type="button" class="rounded-lg px-3 py-1.5 text-[11.5px] font-bold"
+                :class="form.hostedStoreFeeType === 'flat' ? 'bg-gray-900 text-white' : 'text-gray-600'"
+                @click="form.hostedStoreFeeType = 'flat'">Flat fee</button>
+              <button type="button" class="rounded-lg px-3 py-1.5 text-[11.5px] font-bold"
+                :class="form.hostedStoreFeeType === 'percentage' ? 'bg-gray-900 text-white' : 'text-gray-600'"
+                @click="form.hostedStoreFeeType = 'percentage'">Percentage</button>
+            </div>
+
+            <div class="relative mt-2 max-w-sm">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-sm">
+                {{ form.hostedStoreFeeType === 'percentage' ? '%' : '₦' }}
+              </span>
+              <input v-model.number="form.hostedStoreFeeValue" type="number" min="0"
+                :max="form.hostedStoreFeeType === 'percentage' ? 100 : undefined"
+                class="w-full pl-9 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-base font-bold text-gray-900 focus:border-[#FF5C1A] outline-none" />
+            </div>
+          </div>
+
           <div class="mt-2 text-[11px] text-gray-700 bg-gray-50 p-2.5 rounded-lg border border-gray-100">
             A ₦1,000 consultation costs the student
             <strong>₦{{ exampleTotal.toLocaleString() }}</strong>:
@@ -3126,6 +3155,8 @@ const form = reactive({
   consultationCommissionPercentage: 15,
   consultationServiceFee: 150,
   consultationServiceFeeType: 'flat' as 'flat' | 'percentage',
+  hostedStoreFeeType: 'flat' as 'flat' | 'percentage',
+  hostedStoreFeeValue: 300,
   customErrandSafetyBufferPercentage: 0,
   minCustomErrandFee: 400,
   enableTransferFee: true,
