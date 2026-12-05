@@ -834,6 +834,49 @@
             </div>
           </div>
 
+          <!-- Partial fulfilment: the shop could not supply everything, so the money must follow what was actually handed over. -->
+          <div v-if="adjustmentLines.length" class="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5 space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-gray-900">Items unavailable?</h3>
+                <p class="mt-0.5 text-[11px] text-gray-600">
+                  Refunds the customer for what did not arrive and reduces the vendor's payout to match.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="shrink-0 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-amber-800"
+                @click="unavailableOpen = !unavailableOpen"
+              >{{ unavailableOpen ? 'Cancel' : 'Adjust' }}</button>
+            </div>
+
+            <div v-if="unavailableOpen" class="space-y-2">
+              <div v-for="(line, idx) in adjustmentLines" :key="idx" class="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2">
+                <div class="min-w-0">
+                  <p class="truncate text-[12px] font-bold text-gray-900">{{ line.name }}</p>
+                  <p class="text-[10.5px] text-gray-500">₦{{ line.price.toLocaleString() }} each · {{ line.quantity }} ordered</p>
+                </div>
+                <div class="flex shrink-0 items-center gap-2">
+                  <button type="button" class="grid h-6 w-6 place-items-center rounded-md border border-gray-200 text-[13px] font-bold" @click="line.unavailable = Math.max(0, line.unavailable - 1)">−</button>
+                  <span class="w-4 text-center text-[12px] font-black text-gray-900">{{ line.unavailable }}</span>
+                  <button type="button" class="grid h-6 w-6 place-items-center rounded-md border border-gray-200 text-[13px] font-bold" @click="line.unavailable = Math.min(line.quantity, line.unavailable + 1)">+</button>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-3 pt-1">
+                <p class="text-[11px] font-bold text-gray-700">
+                  Refund ₦{{ unavailableRefund.toLocaleString() }}
+                </p>
+                <button
+                  type="button"
+                  class="rounded-lg bg-gray-900 px-3 py-2 text-[11.5px] font-bold text-white disabled:opacity-40"
+                  :disabled="!unavailableRefund || adjustingOrder"
+                  @click="submitUnavailable"
+                >{{ adjustingOrder ? 'Adjusting…' : 'Refund and reduce payout' }}</button>
+              </div>
+            </div>
+          </div>
+
           <!-- 6. NEW: Order Fulfillment & Delivery Speed (Pickup ➔ Completed Calculation) -->
           <div 
             v-if="getOrderDuration(selectedOrder)" 
@@ -2097,6 +2140,61 @@ import SelectInput from '@/components/ui/SelectInput.vue';
 import DateRangePicker from '@/components/ui/DateRangePicker.vue';
 import SearchableSelect from '@/components/ui/SearchableSelect.vue';
 import { orders_api } from '@/api_factory/modules/orders';
+
+/* Partial fulfilment: which lines are missing, and how many of each. */
+const unavailableOpen = ref(false);
+const adjustingOrder = ref(false);
+const unavailableDraft = ref<Record<string, number>>({});
+
+const adjustmentLines = computed(() => {
+  const order: any = selectedOrder.value;
+  if (!order) return [];
+  const lines = order.packs?.length ? order.packs.flatMap((p: any) => p.items || []) : (order.items || []);
+  return lines.map((item: any) => ({
+    name: item.name || 'Item',
+    quantity: Number(item.quantity) || 0,
+    price: Number(item.price) || 0,
+    unavailable: unavailableDraft.value[String(item.name)] || 0,
+  }));
+});
+
+const unavailableRefund = computed(() =>
+  adjustmentLines.value.reduce((sum, line) => sum + line.unavailable * line.price, 0),
+);
+
+const setUnavailable = (name: string, value: number, max: number) => {
+  unavailableDraft.value = { ...unavailableDraft.value, [name]: Math.max(0, Math.min(max, value)) };
+};
+
+const submitUnavailable = async () => {
+  if (!selectedOrder.value || !unavailableRefund.value) return;
+  adjustingOrder.value = true;
+  try {
+    const adjustments = adjustmentLines.value
+      .filter((line) => line.unavailable > 0)
+      .map((line) => ({ name: line.name, quantity: line.unavailable }));
+
+    const res = await orders_api.adjustUnavailable(String((selectedOrder.value as any)._id), adjustments);
+    useToast().showToast({
+      title: 'Order adjusted',
+      message: `Refunded ₦${Number(res?.data?.refunded || 0).toLocaleString()}, vendor payout reduced by ₦${Number(res?.data?.vendorReduction || 0).toLocaleString()}.`,
+      toastType: 'success',
+    } as any);
+
+    unavailableDraft.value = {};
+    unavailableOpen.value = false;
+    const refreshed = await orders_api.getOrder(String((selectedOrder.value as any)._id));
+    selectedOrder.value = refreshed?.data || selectedOrder.value;
+  } catch (e: any) {
+    useToast().showToast({
+      title: 'Could not adjust order',
+      message: e?.response?.data?.message || 'Try again',
+      toastType: 'error',
+    } as any);
+  } finally {
+    adjustingOrder.value = false;
+  }
+};
 
 definePageMeta({
   layout: 'admin'

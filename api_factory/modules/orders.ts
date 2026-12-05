@@ -1,6 +1,11 @@
 import { GATEWAY_ENDPOINT_WITH_AUTH } from '../axios.config';
 
 export const orders_api = {
+  /** Remove items a shop could not supply: refunds the customer and reduces the vendor payout. */
+  adjustUnavailable: (id: string, adjustments: Array<{ name: string; quantity: number }>) => {
+    return GATEWAY_ENDPOINT_WITH_AUTH.post(`/orders/${id}/adjust-unavailable`, { adjustments });
+  },
+
   getOrders: () => {
     return GATEWAY_ENDPOINT_WITH_AUTH.get('/orders/mine');
   },
