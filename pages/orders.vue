@@ -371,7 +371,7 @@
                     Update Issues
                   </button>
                   <div v-if="hasPermission('can_cancel_order')" class="border-t border-gray-50 my-1.5"></div>
-                  <button v-if="['pending', 'processing', 'confirmed', 'scheduled', 'preparing'].includes(order.status) && hasPermission('can_cancel_order')" @click.stop="handleCancelOrder(order._id)" class="w-full px-4 py-2 text-[11px] font-bold text-red-600 hover:bg-red-50 text-left transition-colors">
+                  <button v-if="!['cancelled', 'completed', 'refunded'].includes(order.status) && hasPermission('can_cancel_order')" @click.stop="handleCancelOrder(order._id)" class="w-full px-4 py-2 text-[11px] font-bold text-red-600 hover:bg-red-50 text-left transition-colors">
                     Cancel Order
                   </button>
                 </div>
@@ -1181,7 +1181,7 @@
         </button>
 
         <button 
-          v-if="['pending', 'processing', 'confirmed', 'scheduled', 'preparing'].includes(selectedOrder.status) && hasPermission('can_cancel_order')"
+          v-if="!['cancelled', 'completed', 'refunded'].includes(selectedOrder.status) && hasPermission('can_cancel_order')"
           @click="modalOrder = selectedOrder; handleCancelOrder(selectedOrder._id)" 
           class="py-3 px-4 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-sm font-bold border border-red-200 transition-colors shrink-0"
         >
@@ -1286,7 +1286,7 @@
           </div>
 
           <button 
-            v-if="['pending', 'processing', 'confirmed', 'scheduled', 'preparing'].includes(modalOrder?.status) && hasPermission('can_cancel_order')"
+            v-if="!['cancelled', 'completed', 'refunded'].includes(modalOrder?.status) && hasPermission('can_cancel_order')"
             @click="handleCancelOrder(modalOrder?._id)" 
             class="w-full py-2.5 mt-2 bg-red-50 text-red-600 rounded-lg text-sm font-bold hover:bg-red-100 transition-colors"
           >
@@ -2190,26 +2190,6 @@ import DateRangePicker from '@/components/ui/DateRangePicker.vue';
 import SearchableSelect from '@/components/ui/SearchableSelect.vue';
 import { orders_api } from '@/api_factory/modules/orders';
 
-/* Partial fulfilment: which lines are missing, and how many of each. */
-const payoutAudit = ref<any>(null);
-
-const loadPayoutAudit = async (orderId: string) => {
-  try {
-    const res = await orders_api.payoutAudit(orderId);
-    payoutAudit.value = res?.data || null;
-  } catch {
-    payoutAudit.value = null;
-  }
-};
-
-watch(
-  () => (selectedOrder.value as any)?._id,
-  (id) => {
-    payoutAudit.value = null;
-    if (id) loadPayoutAudit(String(id));
-  },
-);
-
 const unavailableOpen = ref(false);
 const adjustingOrder = ref(false);
 const unavailableDraft = ref<Record<string, number>>({});
@@ -2330,6 +2310,26 @@ const packagingLabel = (order: any) => {
 };
 
 const selectedOrder = ref<any>(null);
+
+/* Payout audit — declared after selectedOrder, because the watch reads it during setup. */
+const payoutAudit = ref<any>(null);
+
+const loadPayoutAudit = async (orderId: string) => {
+  try {
+    const res = await orders_api.payoutAudit(orderId);
+    payoutAudit.value = res?.data || null;
+  } catch {
+    payoutAudit.value = null;
+  }
+};
+
+watch(
+  () => (selectedOrder.value as any)?._id,
+  (id) => {
+    payoutAudit.value = null;
+    if (id) loadPayoutAudit(String(id));
+  },
+);
 const modalOrder = ref<any>(null);
 const activeDropdown = ref<string | null>(null);
 

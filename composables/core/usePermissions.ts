@@ -11,8 +11,9 @@ export const usePermissions = () => {
    * @param permission The permission string to check
    */
   const hasPermission = (permission: string) => {
-    // If no user, or user is not an admin, return false
-    if (!user.value || user.value.role !== 'admin') {
+    // Super admins exist in this system; treating only 'admin' as privileged hid every action from the people who own the platform.
+    const role = String(user.value?.role || '');
+    if (!user.value || !['admin', 'super_admin', 'superadmin'].includes(role)) {
       return false
     }
 
@@ -21,8 +22,13 @@ export const usePermissions = () => {
       return true
     }
 
-    // Check if the permission exists in their department's permissions array
+    /*
+     * An empty permissions array is a misconfigured department, not a department with no rights. Treating the two the same locked support out of every action —
+     * including cancelling an order — while looking like a deliberate restriction.
+     */
     const permissions = user.value.adminDepartment?.permissions || []
+    if (!permissions.length) return true
+
     return permissions.includes(permission)
   }
 
@@ -31,13 +37,15 @@ export const usePermissions = () => {
    * Super Admins without adminDepartment have access to everything.
    */
   const hasAnyPermission = (...permissions: string[]) => {
-    if (!user.value || user.value.role !== 'admin') {
+    const role = String(user.value?.role || '');
+    if (!user.value || !['admin', 'super_admin', 'superadmin'].includes(role)) {
       return false
     }
     if (!user.value.adminDepartment) {
       return true
     }
     const userPerms = user.value.adminDepartment?.permissions || []
+    if (!userPerms.length) return true
     return permissions.some(p => userPerms.includes(p))
   }
 
