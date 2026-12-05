@@ -863,14 +863,29 @@
                 </div>
               </div>
 
+              <div class="rounded-lg bg-white px-3 py-2">
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400">Refund to customer</label>
+                <div class="mt-1 flex items-center gap-1.5">
+                  <span class="text-[12px] font-bold text-gray-500">₦</span>
+                  <input
+                    v-model.number="unavailableOverride"
+                    type="number"
+                    min="0"
+                    :placeholder="String(unavailableRefund)"
+                    class="w-24 rounded-md border border-gray-200 px-2 py-1 text-[13px] font-black text-gray-900 outline-none focus:border-amber-500"
+                  />
+                  <span class="text-[10px] text-gray-400">blank = line total</span>
+                </div>
+              </div>
+
               <div class="flex items-center justify-between gap-3 pt-1">
                 <p class="text-[11px] font-bold text-gray-700">
-                  Refund ₦{{ unavailableRefund.toLocaleString() }}
+                  Refunding ₦{{ refundToSend.toLocaleString() }}
                 </p>
                 <button
                   type="button"
                   class="rounded-lg bg-gray-900 px-3 py-2 text-[11.5px] font-bold text-white disabled:opacity-40"
-                  :disabled="!unavailableRefund || adjustingOrder"
+                  :disabled="!refundToSend || adjustingOrder"
                   @click="submitUnavailable"
                 >{{ adjustingOrder ? 'Adjusting…' : 'Refund and reduce payout' }}</button>
               </div>
@@ -2162,19 +2177,27 @@ const unavailableRefund = computed(() =>
   adjustmentLines.value.reduce((sum, line) => sum + line.unavailable * line.price, 0),
 );
 
+/* The operator can state the exact figure: the customer's money must be right even when the basket maths is not. */
+const unavailableOverride = ref<number | null>(null);
+const refundToSend = computed(() => Number(unavailableOverride.value) > 0 ? Number(unavailableOverride.value) : unavailableRefund.value);
+
 const setUnavailable = (name: string, value: number, max: number) => {
   unavailableDraft.value = { ...unavailableDraft.value, [name]: Math.max(0, Math.min(max, value)) };
 };
 
 const submitUnavailable = async () => {
-  if (!selectedOrder.value || !unavailableRefund.value) return;
+  if (!selectedOrder.value || !refundToSend.value) return;
   adjustingOrder.value = true;
   try {
     const adjustments = adjustmentLines.value
       .filter((line) => line.unavailable > 0)
       .map((line) => ({ name: line.name, quantity: line.unavailable }));
 
-    const res = await orders_api.adjustUnavailable(String((selectedOrder.value as any)._id), adjustments);
+    const res = await orders_api.adjustUnavailable(
+      String((selectedOrder.value as any)._id),
+      adjustments,
+      Number(unavailableOverride.value) > 0 ? Number(unavailableOverride.value) : undefined,
+    );
     useToast().showToast({
       title: 'Order adjusted',
       message: `Refunded ₦${Number(res?.data?.refunded || 0).toLocaleString()}, vendor payout reduced by ₦${Number(res?.data?.vendorReduction || 0).toLocaleString()}.`,
@@ -2182,6 +2205,7 @@ const submitUnavailable = async () => {
     } as any);
 
     unavailableDraft.value = {};
+    unavailableOverride.value = null;
     unavailableOpen.value = false;
     const refreshed = await orders_api.getOrder(String((selectedOrder.value as any)._id));
     selectedOrder.value = refreshed?.data || selectedOrder.value;
