@@ -834,6 +834,27 @@
             </div>
           </div>
 
+          <!-- Did the pharmacy's wallet actually agree with this order? Three numbers, from the ledger. -->
+          <div v-if="payoutAudit" class="rounded-2xl border p-4 sm:p-5" :class="payoutAudit.matches ? 'border-emerald-200 bg-emerald-50/50' : 'border-rose-200 bg-rose-50/50'">
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="text-sm font-extrabold text-gray-900">Vendor payout check</h3>
+              <span class="rounded-md px-2 py-0.5 text-[10px] font-black uppercase" :class="payoutAudit.matches ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'">
+                {{ payoutAudit.matches ? 'Balanced' : 'Mismatch' }}
+              </span>
+            </div>
+            <div class="mt-2 grid grid-cols-2 gap-2 text-[11.5px] sm:grid-cols-4">
+              <div><p class="text-gray-500">Credited</p><p class="font-black text-gray-900">₦{{ Number(payoutAudit.credited).toLocaleString() }}</p></div>
+              <div><p class="text-gray-500">Reversed</p><p class="font-black text-gray-900">−₦{{ Number(payoutAudit.reversed).toLocaleString() }}</p></div>
+              <div><p class="text-gray-500">Net for order</p><p class="font-black" :class="payoutAudit.matches ? 'text-emerald-700' : 'text-rose-700'">₦{{ Number(payoutAudit.net).toLocaleString() }}</p></div>
+              <div><p class="text-gray-500">Order says</p><p class="font-black text-gray-900">₦{{ Number(payoutAudit.expected).toLocaleString() }}</p></div>
+            </div>
+            <p class="mt-1.5 text-[10.5px]" :class="payoutAudit.matches ? 'text-emerald-800' : 'text-rose-800'">
+              {{ payoutAudit.matches
+                ? `Wallet balance is ₦${Number(payoutAudit.walletBalance || 0).toLocaleString()}. The ledger and the order agree.`
+                : 'The ledger and the order disagree — do not pay this vendor until reconciled.' }}
+            </p>
+          </div>
+
           <!-- Partial fulfilment: the shop could not supply everything, so the money must follow what was actually handed over. -->
           <div v-if="adjustmentLines.length" class="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5 space-y-3">
             <div class="flex items-start justify-between gap-3">
@@ -2170,6 +2191,25 @@ import SearchableSelect from '@/components/ui/SearchableSelect.vue';
 import { orders_api } from '@/api_factory/modules/orders';
 
 /* Partial fulfilment: which lines are missing, and how many of each. */
+const payoutAudit = ref<any>(null);
+
+const loadPayoutAudit = async (orderId: string) => {
+  try {
+    const res = await orders_api.payoutAudit(orderId);
+    payoutAudit.value = res?.data || null;
+  } catch {
+    payoutAudit.value = null;
+  }
+};
+
+watch(
+  () => (selectedOrder.value as any)?._id,
+  (id) => {
+    payoutAudit.value = null;
+    if (id) loadPayoutAudit(String(id));
+  },
+);
+
 const unavailableOpen = ref(false);
 const adjustingOrder = ref(false);
 const unavailableDraft = ref<Record<string, number>>({});
@@ -2225,6 +2265,7 @@ const submitUnavailable = async () => {
     unavailableOpen.value = false;
     const refreshed = await orders_api.getOrder(String((selectedOrder.value as any)._id));
     selectedOrder.value = refreshed?.data || selectedOrder.value;
+    await loadPayoutAudit(String((selectedOrder.value as any)._id));
   } catch (e: any) {
     useToast().showToast({
       title: 'Could not adjust order',
