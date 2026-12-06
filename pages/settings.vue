@@ -1120,6 +1120,18 @@
                 :max="form.hostedStoreFeeType === 'percentage' ? 100 : undefined"
                 class="w-full pl-9 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-base font-bold text-gray-900 focus:border-[#FF5C1A] outline-none" />
             </div>
+
+            <div class="mt-4">
+              <label class="text-sm font-bold text-gray-900 lowercase">base errand fee</label>
+              <p class="text-[11px] text-gray-500 mt-0.5">
+                the floor for a hosted-store trip. the ninja can negotiate upward, never below this.
+              </p>
+              <div class="relative mt-2 max-w-sm">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-sm">₦</span>
+                <input v-model.number="form.hostedBaseErrandFee" type="number" min="0"
+                  class="w-full pl-9 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-base font-bold text-gray-900 focus:border-[#FF5C1A] outline-none" />
+              </div>
+            </div>
           </div>
 
           <div class="mt-2 text-[11px] text-gray-700 bg-gray-50 p-2.5 rounded-lg border border-gray-100">
@@ -3157,6 +3169,7 @@ const form = reactive({
   consultationServiceFeeType: 'flat' as 'flat' | 'percentage',
   hostedStoreFeeType: 'flat' as 'flat' | 'percentage',
   hostedStoreFeeValue: 300,
+  hostedBaseErrandFee: 500,
   customErrandSafetyBufferPercentage: 0,
   minCustomErrandFee: 400,
   enableTransferFee: true,
