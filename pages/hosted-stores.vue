@@ -188,9 +188,11 @@ const load = async () => {
     /*
      * Fallback: the dedicated list answered empty. Read the vendor list and keep the hosted ones, so the screen still shows what exists instead of claiming none do.
      */
-    const all = await api.get('/vendors', { params: { limit: 200 } });
+    // The admin vendor list is the same source the Vendors page uses, so it is known to work for an admin session.
+    const all = await api.get('/admin/vendors');
     const raw = all?.data?.vendors || all?.data?.data?.vendors || all?.data || [];
-    stores.value = (Array.isArray(raw) ? raw : [])
+    const list2 = Array.isArray(raw) ? raw : [];
+    stores.value = list2
       .filter((v: any) => String(v.fulfillmentMode || '') === 'platform_buys')
       .map((v: any) => ({ ...v, storeName: v.storeName, itemCount: v.itemCount || 0 }));
   } catch { stores.value = []; } finally { loading.value = false; }
