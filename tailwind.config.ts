@@ -95,11 +95,7 @@ module.exports = {
           925: "#0d0d0d",
         },
       },
-      fontFamily: {
-        sans: ['Inter', 'sans-serif'],
-        heading: ['"Plus Jakarta Sans"', 'sans-serif'],
-        body: ['Inter', 'sans-serif'],
-      },
+      fontFamily: { sans: ["'Plus Jakarta Sans'", 'ui-sans-serif', 'system-ui', 'sans-serif'] },
       keyframes: {
         marquee: {
           '0%': { transform: 'translateX(0)' },

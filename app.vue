@@ -23,7 +23,7 @@
 
 <style>
 body {
-  font-family: 'Roobert PRO', sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 </style>
 
@@ -69,12 +69,20 @@ useSeoMeta({
   twitterImage: 'https://Errander.com/og-image.jpg'
 })
 </script>
+
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&display=swap');
+/* Self-hosted Plus Jakarta Sans: no network round trip before the first heading, so no swap flash. */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/PlusJakartaSans.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root { --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
 
-html, body, #__nuxt, button, input, select, textarea {
+html, body, #__nuxt, button, input, select, textarea, h1, h2, h3, h4, label, .btn, .font-sans {
   font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif !important;
 }
 </style>

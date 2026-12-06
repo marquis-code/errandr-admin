@@ -966,6 +966,6 @@ const executeDebitUser = async () => {
 }
 
 .font-display {
-  font-family: 'Roobert PRO', sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 </style>
