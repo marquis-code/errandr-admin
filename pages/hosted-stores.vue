@@ -179,7 +179,20 @@ const load = async () => {
   loading.value = true;
   try {
     const res = await api.get('/vendors/hosted-stores');
-    stores.value = res?.data || [];
+    const list = Array.isArray(res?.data) ? res.data : [];
+    if (list.length) {
+      stores.value = list;
+      return;
+    }
+
+    /*
+     * Fallback: the dedicated list answered empty. Read the vendor list and keep the hosted ones, so the screen still shows what exists instead of claiming none do.
+     */
+    const all = await api.get('/vendors', { params: { limit: 200 } });
+    const raw = all?.data?.vendors || all?.data?.data?.vendors || all?.data || [];
+    stores.value = (Array.isArray(raw) ? raw : [])
+      .filter((v: any) => String(v.fulfillmentMode || '') === 'platform_buys')
+      .map((v: any) => ({ ...v, storeName: v.storeName, itemCount: v.itemCount || 0 }));
   } catch { stores.value = []; } finally { loading.value = false; }
 };
 
