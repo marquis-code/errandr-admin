@@ -19,10 +19,11 @@
       <input v-model="form.logo" placeholder="Logo URL (optional)" class="w-full rounded-lg border border-gray-200 px-3 py-2 text-[12px] outline-none" />
       <textarea v-model="form.raw" rows="8" placeholder="One item per line: name | price | available(yes/no)&#10;Coleslaw | 1000 | yes&#10;Sprite | 600 | no"
         class="w-full rounded-lg border border-gray-200 px-3 py-2 font-mono text-[12px] outline-none" />
+      <p v-if="editingId" class="text-[10.5px] font-bold text-amber-700">Editing an existing store — the list replaces its catalogue.</p>
       <div class="flex items-center justify-between">
         <p class="text-[10.5px] text-gray-500">{{ parsed.length }} items detected</p>
         <button class="rounded-lg bg-[#FF5C1A] px-3 py-2 text-[11.5px] font-bold text-white disabled:opacity-50" :disabled="saving || !form.name || !parsed.length" @click="save">
-          {{ saving ? 'Saving…' : 'Create store' }}
+          {{ saving ? 'Saving…' : editingId ? 'Save catalogue' : 'Create store' }}
         </button>
       </div>
     </div>
@@ -35,7 +36,10 @@
           <span class="rounded-md bg-amber-50 px-1.5 py-0.5 text-[9px] font-bold uppercase text-amber-700">hosted</span>
         </div>
         <p class="truncate text-[11px] text-gray-500">{{ s.address || 'No address' }}</p>
-        <p class="mt-1 text-[10.5px] text-gray-400">{{ s.itemCount }} items · {{ s.subdomain }}</p>
+        <div class="mt-1 flex items-center justify-between gap-2">
+          <p class="text-[10.5px] text-gray-400">{{ s.itemCount }} items · {{ s.subdomain }}</p>
+          <button class="rounded-md border border-gray-200 px-2 py-1 text-[10px] font-bold text-gray-700" @click="editStore(s)">Edit items</button>
+        </div>
       </div>
     </div>
   </div>
@@ -52,6 +56,17 @@ const loading = ref(true);
 const creating = ref(false);
 const saving = ref(false);
 const form = ref({ name: '', category: 'food', address: '', logo: '', raw: '' });
+const editingId = ref<string | null>(null);
+
+const editStore = async (store: any) => {
+  editingId.value = store._id;
+  creating.value = true;
+  form.value = { name: store.storeName, category: store.category || 'food', address: store.address || '', logo: store.logo || '', raw: '' };
+  try {
+    const res = await api.get(`/vendors/hosted-stores/${store._id}/items`);
+    form.value.raw = (res?.data || []).map((i: any) => `${i.name} | ${i.price} | ${i.available ? 'yes' : 'no'}`).join('\n');
+  } catch { /* keep the empty editor */ }
+};
 
 const parsed = computed(() => form.value.raw.split('\n').map((line) => {
   const [name, price, available] = line.split('|').map((v) => (v || '').trim());
@@ -70,11 +85,17 @@ const save = async () => {
   if (saving.value) return;
   saving.value = true;
   try {
-    await api.post('/vendors/hosted-stores', {
-      name: form.value.name, category: form.value.category, address: form.value.address, logo: form.value.logo, items: parsed.value,
-    });
-    toast.showToast({ title: 'Store created', message: `${parsed.value.length} items added.`, toastType: 'success' } as any);
+    if (editingId.value) {
+      await api.put(`/vendors/hosted-stores/${editingId.value}/items`, { items: parsed.value });
+      toast.showToast({ title: 'Catalogue updated', message: `${parsed.value.length} items saved.`, toastType: 'success' } as any);
+    } else {
+      await api.post('/vendors/hosted-stores', {
+        name: form.value.name, category: form.value.category, address: form.value.address, logo: form.value.logo, items: parsed.value,
+      });
+      toast.showToast({ title: 'Store created', message: `${parsed.value.length} items added.`, toastType: 'success' } as any);
+    }
     form.value = { name: '', category: 'food', address: '', logo: '', raw: '' };
+    editingId.value = null;
     creating.value = false;
     await load();
   } catch (e: any) {
