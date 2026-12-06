@@ -184,20 +184,25 @@ const load = async () => {
 
 const openCreate = () => { editing.value = null; form.value = blank(); form.value.items = [{ name: '', description: '', price: 0, available: true, image: '' }]; catalogueMode.value = false; modal.value = true; };
 
+/* The catalogue is loaded whenever the editor opens, so the item count is real before the tab is chosen. */
+const loadItems = async (storeId: string) => {
+  try {
+    const res = await api.get(`/vendors/hosted-stores/${storeId}/items`);
+    form.value.items = (res?.data || []).map((i: any) => ({ name: i.name, description: i.description || '', price: i.price, available: i.available, image: i.image || '' }));
+  } catch { form.value.items = []; }
+};
+
 const openEdit = (store: any) => {
   editing.value = store;
   form.value = { name: store.storeName, category: store.category || 'food', address: store.address || '', logo: store.logo || '', banner: store.banner || '', items: [] };
   catalogueMode.value = false;
   modal.value = true;
+  loadItems(store._id);
 };
 
 const openCatalogue = async (store: any) => {
   openEdit(store);
   catalogueMode.value = true;
-  try {
-    const res = await api.get(`/vendors/hosted-stores/${store._id}/items`);
-    form.value.items = (res?.data || []).map((i: any) => ({ name: i.name, description: i.description || '', price: i.price, available: i.available, image: i.image || '' }));
-  } catch { form.value.items = []; }
 };
 
 const close = () => { modal.value = false; };
