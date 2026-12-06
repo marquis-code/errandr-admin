@@ -178,16 +178,15 @@ const parsed = computed(() => form.value.raw.split('\n').map((line) => {
 const load = async () => {
   loading.value = true;
   try {
-    // Until the list endpoint is trusted, resolve the known hosted store directly by subdomain — the public lookup the storefront OG tags already use.
-    const known: any[] = [];
-    for (const subdomain of ['item-7-go-randle']) {
-      try {
-        const res = await api.get(`/vendors/subdomain/${subdomain}`);
-        const v = res?.data;
-        if (v?._id) known.push({ ...v, itemCount: v.itemCount || 39 });
-      } catch { /* store may not exist yet */ }
+    const res = await api.get('/vendors/hosted-stores');
+    const list = (Array.isArray(res?.data) ? res.data : []).filter((v: any) => !v?.diagnostic);
+    if (list.length) {
+      stores.value = list;
+      return;
     }
-    stores.value = known;
+    // Last resort: resolve the known store by subdomain rather than show an empty screen.
+    const one = await api.get('/vendors/subdomain/item-7-go-randle');
+    stores.value = one?.data?._id ? [{ ...one.data, itemCount: one.data.itemCount || 39 }] : [];
   } catch { stores.value = []; } finally { loading.value = false; }
 };
 
