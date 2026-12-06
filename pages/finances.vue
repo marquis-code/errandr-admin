@@ -690,19 +690,19 @@
           <div class="sticky bottom-0 -mx-6 px-6 py-4 bg-white/95 backdrop-blur-md border-t border-gray-100 z-20 flex flex-col gap-2">
             <template v-if="selectedTransaction.type === 'debit' && selectedTransaction.status === 'pending'">
               <button 
-                @click="handleApprovePayout(selectedTransaction._id)" 
+                @click="askPayoutAction('approve')" :disabled="!!payoutBusy" 
                 class="w-full py-3.5 px-4 rounded-xl text-white font-bold text-sm bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 shadow-lg shadow-emerald-500/30 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2"
               >
                 Approve (Auto Payout)
               </button>
               <button 
-                @click="handleMarkAsPaid(selectedTransaction._id)" 
+                @click="askPayoutAction('paid')" :disabled="!!payoutBusy" 
                 class="w-full py-3 px-4 rounded-xl text-emerald-700 font-bold text-sm bg-emerald-50 hover:bg-emerald-100 transition-colors flex items-center justify-center gap-2 border border-emerald-200"
               >
                 Mark as Paid Manually
               </button>
               <button 
-                @click="handleRejectPayout(selectedTransaction._id)" 
+                @click="askPayoutAction('reject')" :disabled="!!payoutBusy" 
                 class="w-full py-3 px-4 rounded-xl text-rose-600 font-bold text-sm bg-rose-50 hover:bg-rose-100 transition-colors flex items-center justify-center gap-2 border border-rose-200 mt-2"
               >
                 Reject Payout
@@ -716,6 +716,29 @@
           </div>
         </div>
       </template>
+    <!-- Payout confirmation: these move real money, so nothing fires on a single click. -->
+    <Teleport to="body">
+      <div v-if="payoutConfirm" class="fixed inset-0 z-[400] flex items-center justify-center bg-gray-900/50 p-4">
+        <div class="w-full max-w-sm rounded-2xl bg-white p-5">
+          <p class="text-[15px] font-bold text-gray-900">{{ payoutConfirm.title }}</p>
+          <p class="mt-1 text-[12px] leading-snug text-gray-500">{{ payoutConfirm.message }}</p>
+          <div class="mt-3 rounded-xl bg-gray-50 p-3 text-[12px]">
+            <div class="flex justify-between"><span class="text-gray-500">Amount</span><span class="font-black text-gray-900">₦{{ Number(payoutConfirm.amount || 0).toLocaleString() }}</span></div>
+            <div class="mt-1 flex justify-between"><span class="text-gray-500">Vendor</span><span class="ml-3 truncate font-semibold text-gray-900">{{ payoutConfirm.vendor }}</span></div>
+          </div>
+          <div class="mt-4 grid grid-cols-2 gap-2">
+            <button class="rounded-xl border border-gray-200 py-2.5 text-[12px] font-bold text-gray-600 disabled:opacity-50" :disabled="!!payoutBusy" @click="payoutConfirm = null">Cancel</button>
+            <button class="flex items-center justify-center gap-2 rounded-xl py-2.5 text-[12px] font-bold text-white disabled:opacity-60"
+              :class="payoutConfirm.kind === 'reject' ? 'bg-rose-600' : 'bg-emerald-600'"
+              :disabled="!!payoutBusy" @click="runPayoutAction">
+              <span v-if="payoutBusy" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              {{ payoutBusy ? 'Working…' : payoutConfirm.confirmLabel }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
     </SideDrawer>
   </div>
 </template>
@@ -743,6 +766,42 @@ const selectedTransaction = ref<any>(null);
 const startDate = ref('');
 const endDate = ref('');
 const activeCategory = ref('all');
+
+const payoutBusy = ref(false);
+const payoutConfirm = ref<any>(null);
+
+const askPayoutAction = (kind: 'approve' | 'paid' | 'reject') => {
+  const tx = selectedTransaction.value;
+  if (!tx) return;
+  const vendor = tx.metadata?.userName || tx.metadata?.userEmail || 'this vendor';
+  payoutConfirm.value = {
+    kind,
+    id: tx._id,
+    amount: tx.amount,
+    vendor,
+    title: kind === 'approve' ? 'Approve this payout?' : kind === 'paid' ? 'Mark as paid manually?' : 'Reject this payout?',
+    message: kind === 'approve'
+      ? 'Paystack will transfer the money to the vendor bank account. This cannot be undone.'
+      : kind === 'paid'
+        ? 'Only use this if you have already sent the money yourself. The request will be closed.'
+        : 'The vendor is told the payout was rejected and the amount returns to their wallet.',
+    confirmLabel: kind === 'approve' ? 'Approve and pay' : kind === 'paid' ? 'Mark as paid' : 'Reject payout',
+  };
+};
+
+const runPayoutAction = async () => {
+  if (!payoutConfirm.value || payoutBusy.value) return;
+  payoutBusy.value = true;
+  const { kind, id } = payoutConfirm.value;
+  try {
+    if (kind === 'approve') await handleApprovePayout(id);
+    else if (kind === 'paid') await handleMarkAsPaid(id);
+    else await handleRejectPayout(id);
+    payoutConfirm.value = null;
+  } finally {
+    payoutBusy.value = false;
+  }
+};
 
 const handleApprovePayout = async (id: string) => {
   await approvePayout(id);
