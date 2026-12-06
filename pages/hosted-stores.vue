@@ -110,18 +110,28 @@
               <div class="overflow-hidden rounded-xl border border-gray-100">
                 <table class="w-full text-left text-[12px]">
                   <thead class="bg-gray-50 text-[9.5px] font-bold uppercase tracking-wider text-gray-500">
-                    <tr><th class="px-3 py-2">Item</th><th class="w-24 px-3 py-2">₦ Price</th><th class="w-24 px-3 py-2">Available</th><th class="w-10" /></tr>
+                    <tr><th class="px-3 py-2">Item</th><th class="w-16 px-2 py-2">Photo</th><th class="w-24 px-3 py-2">₦ Price</th><th class="w-20 px-3 py-2">Available</th><th class="w-8" /></tr>
                   </thead>
                   <tbody class="divide-y divide-gray-50">
                     <tr v-for="(row, idx) in form.items" :key="idx">
-                      <td class="px-2 py-1.5"><input v-model="row.name" placeholder="Coleslaw" class="w-full rounded-md border border-transparent px-2 py-1.5 text-[12px] font-semibold outline-none hover:border-gray-200 focus:border-[#FF5C1A]" /></td>
-                      <td class="px-2 py-1.5"><input v-model.number="row.price" type="number" min="0" class="w-full rounded-md border border-transparent px-2 py-1.5 text-[12px] outline-none hover:border-gray-200 focus:border-[#FF5C1A]" /></td>
-                      <td class="px-2 py-1.5">
+                      <td class="px-2 py-2 align-top">
+                        <input v-model="row.name" placeholder="Coleslaw" class="w-full rounded-md border border-transparent px-2 py-1.5 text-[12px] font-semibold outline-none hover:border-gray-200 focus:border-[#FF5C1A]" />
+                        <input v-model="row.description" placeholder="1 coleslaw" class="mt-0.5 w-full rounded-md border border-transparent px-2 py-1 text-[10.5px] text-gray-500 outline-none hover:border-gray-200 focus:border-[#FF5C1A]" />
+                      </td>
+                      <td class="px-2 py-2 align-top">
+                        <label class="grid h-12 w-12 cursor-pointer place-items-center overflow-hidden rounded-lg border border-dashed border-gray-200 bg-gray-50 text-[8px] font-bold text-gray-400 hover:border-[#FF5C1A]/50">
+                          <img v-if="row.image" :src="row.image" class="h-full w-full object-cover" alt="" />
+                          <span v-else>+</span>
+                          <input type="file" accept="image/*" class="hidden" @change="uploadRow(idx, $event)" />
+                        </label>
+                      </td>
+                      <td class="px-2 py-2 align-top"><input v-model.number="row.price" type="number" min="0" class="w-full rounded-md border border-transparent px-2 py-1.5 text-[12px] outline-none hover:border-gray-200 focus:border-[#FF5C1A]" /></td>
+                      <td class="px-2 py-2 align-top">
                         <button type="button" class="rounded-md px-2 py-1 text-[10px] font-bold" :class="row.available ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'" @click="row.available = !row.available">
                           {{ row.available ? 'Yes' : 'No' }}
                         </button>
                       </td>
-                      <td class="px-1"><button class="text-gray-300 hover:text-rose-500" @click="form.items.splice(idx, 1)">✕</button></td>
+                      <td class="px-1 py-2 align-top"><button class="text-gray-300 hover:text-rose-500" @click="form.items.splice(idx, 1)">✕</button></td>
                     </tr>
                   </tbody>
                 </table>
@@ -172,7 +182,7 @@ const load = async () => {
   } catch { stores.value = []; } finally { loading.value = false; }
 };
 
-const openCreate = () => { editing.value = null; form.value = blank(); form.value.items = [{ name: '', price: 0, available: true }]; catalogueMode.value = false; modal.value = true; };
+const openCreate = () => { editing.value = null; form.value = blank(); form.value.items = [{ name: '', description: '', price: 0, available: true, image: '' }]; catalogueMode.value = false; modal.value = true; };
 
 const openEdit = (store: any) => {
   editing.value = store;
@@ -186,13 +196,26 @@ const openCatalogue = async (store: any) => {
   catalogueMode.value = true;
   try {
     const res = await api.get(`/vendors/hosted-stores/${store._id}/items`);
-    form.value.items = (res?.data || []).map((i: any) => ({ name: i.name, price: i.price, available: i.available }));
+    form.value.items = (res?.data || []).map((i: any) => ({ name: i.name, description: i.description || '', price: i.price, available: i.available, image: i.image || '' }));
   } catch { form.value.items = []; }
 };
 
 const close = () => { modal.value = false; };
 
-const addRow = () => form.value.items.push({ name: '', price: 0, available: true });
+const addRow = () => form.value.items.push({ name: '', description: '', price: 0, available: true, image: '' });
+
+const uploadRow = async (idx: number, event: Event) => {
+  const file = (event.target as HTMLInputElement).files?.[0];
+  if (!file) return;
+  try {
+    const data = new FormData();
+    data.append('file', file);
+    const res = await api.post('/upload', data, { headers: { 'Content-Type': 'multipart/form-data' } });
+    form.value.items[idx].image = res?.data?.url || res?.data?.data?.url || '';
+  } catch {
+    toast.showToast({ title: 'Upload failed', message: 'Try a smaller image.', toastType: 'error' } as any);
+  }
+};
 
 const upload = async (field: 'logo' | 'banner', event: Event) => {
   const file = (event.target as HTMLInputElement).files?.[0];
