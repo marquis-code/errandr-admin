@@ -130,7 +130,7 @@
           </div>
 
           <div class="flex items-center justify-between border-t border-gray-100 px-5 py-3">
-            <button v-if="!catalogueMode && editing" class="text-[11px] font-bold text-[#FF5C1A]" @click="catalogueMode = true">Edit catalogue →</button>
+            <button v-if="!catalogueMode" class="text-[11px] font-bold text-[#FF5C1A]" @click="catalogueMode = true">Catalogue ({{ form.items.filter((i: any) => i.name).length }} items) →</button>
             <span v-else />
             <div class="flex gap-2">
               <button class="rounded-lg border border-gray-200 px-3 py-2 text-[11.5px] font-bold text-gray-600" @click="close">Cancel</button>
