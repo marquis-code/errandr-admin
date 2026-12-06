@@ -107,6 +107,7 @@
                 <p class="text-[11px] text-gray-500">{{ form.items.length }} items · {{ availableCount }} available</p>
                 <button class="rounded-lg border border-gray-200 px-2.5 py-1.5 text-[10.5px] font-bold text-gray-700" @click="addRow">Add item</button>
               </div>
+              <datalist id="hosted-groups"><option>Extras</option><option>Shawarma</option><option>Drinks</option><option>Rice</option></datalist>
               <div class="overflow-hidden rounded-xl border border-gray-100">
                 <table class="w-full text-left text-[12px]">
                   <thead class="bg-gray-50 text-[9.5px] font-bold uppercase tracking-wider text-gray-500">
@@ -117,6 +118,7 @@
                       <td class="px-2 py-2 align-top">
                         <input v-model="row.name" placeholder="Coleslaw" class="w-full rounded-md border border-transparent px-2 py-1.5 text-[12px] font-semibold outline-none hover:border-gray-200 focus:border-[#FF5C1A]" />
                         <input v-model="row.description" placeholder="1 coleslaw" class="mt-0.5 w-full rounded-md border border-transparent px-2 py-1 text-[10.5px] text-gray-500 outline-none hover:border-gray-200 focus:border-[#FF5C1A]" />
+                        <input v-model="row.group" list="hosted-groups" placeholder="Group (Extras, Shawarma, Drinks)" class="mt-0.5 w-full rounded-md border border-transparent px-2 py-1 text-[10px] font-semibold text-[#FF5C1A] outline-none hover:border-gray-200 focus:border-[#FF5C1A]" />
                       </td>
                       <td class="px-2 py-2 align-top">
                         <label class="grid h-12 w-12 cursor-pointer place-items-center overflow-hidden rounded-lg border border-dashed border-gray-200 bg-gray-50 text-[8px] font-bold text-gray-400 hover:border-[#FF5C1A]/50">
@@ -182,13 +184,13 @@ const load = async () => {
   } catch { stores.value = []; } finally { loading.value = false; }
 };
 
-const openCreate = () => { editing.value = null; form.value = blank(); form.value.items = [{ name: '', description: '', price: 0, available: true, image: '' }]; catalogueMode.value = false; modal.value = true; };
+const openCreate = () => { editing.value = null; form.value = blank(); form.value.items = [{ name: '', description: '', price: 0, available: true, image: '', group: '' }]; catalogueMode.value = false; modal.value = true; };
 
 /* The catalogue is loaded whenever the editor opens, so the item count is real before the tab is chosen. */
 const loadItems = async (storeId: string) => {
   try {
     const res = await api.get(`/vendors/hosted-stores/${storeId}/items`);
-    form.value.items = (res?.data || []).map((i: any) => ({ name: i.name, description: i.description || '', price: i.price, available: i.available, image: i.image || '' }));
+    form.value.items = (res?.data || []).map((i: any) => ({ name: i.name, description: i.description || '', price: i.price, available: i.available, image: i.image || '', group: i.group || '' }));
   } catch { form.value.items = []; }
 };
 
@@ -207,7 +209,7 @@ const openCatalogue = async (store: any) => {
 
 const close = () => { modal.value = false; };
 
-const addRow = () => form.value.items.push({ name: '', description: '', price: 0, available: true, image: '' });
+const addRow = () => form.value.items.push({ name: '', description: '', price: 0, available: true, image: '', group: '' });
 
 const uploadRow = async (idx: number, event: Event) => {
   const file = (event.target as HTMLInputElement).files?.[0];
