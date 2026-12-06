@@ -1121,6 +1121,15 @@
                 class="w-full pl-9 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-base font-bold text-gray-900 focus:border-[#FF5C1A] outline-none" />
             </div>
 
+            <div class="mt-4 border-t border-gray-100 pt-4">
+              <label class="text-sm font-bold text-gray-900 lowercase">payout approval PIN</label>
+              <p class="text-[11px] text-gray-500 mt-0.5">
+                required before any payout is sent from Finances. default 101010.
+              </p>
+              <input v-model="form.withdrawalApprovalPin" type="password" inputmode="numeric" maxlength="8"
+                class="mt-2 w-full max-w-sm rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-base font-black tracking-[0.4em] text-gray-900 outline-none focus:border-[#FF5C1A]" />
+            </div>
+
             <div class="mt-4">
               <label class="text-sm font-bold text-gray-900 lowercase">base errand fee</label>
               <p class="text-[11px] text-gray-500 mt-0.5">
@@ -3170,6 +3179,7 @@ const form = reactive({
   hostedStoreFeeType: 'flat' as 'flat' | 'percentage',
   hostedStoreFeeValue: 300,
   hostedBaseErrandFee: 500,
+  withdrawalApprovalPin: '101010',
   customErrandSafetyBufferPercentage: 0,
   minCustomErrandFee: 400,
   enableTransferFee: true,

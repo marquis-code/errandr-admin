@@ -37,8 +37,8 @@ export const wallets_api = {
     return GATEWAY_ENDPOINT_WITH_AUTH.get('/wallets/global-stats');
   },
 
-  approvePayout: (id: string) => {
-    return GATEWAY_ENDPOINT_WITH_AUTH.put(`/wallets/transactions/${id}/approve`);
+  approvePayout: (id: string, pin: string) => {
+    return GATEWAY_ENDPOINT_WITH_AUTH.put(`/wallets/transactions/${id}/approve`, { pin });
   },
   
   rejectPayout: (id: string) => {

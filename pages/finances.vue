@@ -726,11 +726,18 @@
             <div class="flex justify-between"><span class="text-gray-500">Amount</span><span class="font-black text-gray-900">₦{{ Number(payoutConfirm.amount || 0).toLocaleString() }}</span></div>
             <div class="mt-1 flex justify-between"><span class="text-gray-500">Vendor</span><span class="ml-3 truncate font-semibold text-gray-900">{{ payoutConfirm.vendor }}</span></div>
           </div>
+          <div v-if="payoutConfirm.kind === 'approve'" class="mt-3">
+            <label class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-gray-500">Approval PIN</label>
+            <input v-model="approvalPin" type="password" inputmode="numeric" maxlength="8" placeholder="••••••"
+              class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-center text-[15px] font-black tracking-[0.4em] text-gray-900 outline-none focus:border-emerald-500" />
+            <p class="mt-1 text-[10px] text-gray-400">Set in Settings → payout approval PIN.</p>
+          </div>
+
           <div class="mt-4 grid grid-cols-2 gap-2">
             <button class="rounded-xl border border-gray-200 py-2.5 text-[12px] font-bold text-gray-600 disabled:opacity-50" :disabled="!!payoutBusy" @click="payoutConfirm = null">Cancel</button>
             <button class="flex items-center justify-center gap-2 rounded-xl py-2.5 text-[12px] font-bold text-white disabled:opacity-60"
               :class="payoutConfirm.kind === 'reject' ? 'bg-rose-600' : 'bg-emerald-600'"
-              :disabled="!!payoutBusy" @click="runPayoutAction">
+              :disabled="!!payoutBusy || (payoutConfirm.kind === 'approve' && approvalPin.trim().length < 4)" @click="runPayoutAction">
               <span v-if="payoutBusy" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
               {{ payoutBusy ? 'Working…' : payoutConfirm.confirmLabel }}
             </button>
@@ -768,12 +775,14 @@ const endDate = ref('');
 const activeCategory = ref('all');
 
 const payoutBusy = ref(false);
+const approvalPin = ref('');
 const payoutConfirm = ref<any>(null);
 
 const askPayoutAction = (kind: 'approve' | 'paid' | 'reject') => {
   const tx = selectedTransaction.value;
   if (!tx) return;
-  const vendor = tx.metadata?.userName || tx.metadata?.userEmail || 'this vendor';
+  const owner = tx.wallet?.owner || tx.walletId?.owner || {};
+  const vendor = tx.metadata?.userName || [owner.firstName, owner.lastName].filter(Boolean).join(' ') || tx.metadata?.userEmail || owner.email || 'this vendor';
   payoutConfirm.value = {
     kind,
     id: tx._id,
@@ -791,6 +800,7 @@ const askPayoutAction = (kind: 'approve' | 'paid' | 'reject') => {
 
 const runPayoutAction = async () => {
   if (!payoutConfirm.value || payoutBusy.value) return;
+  if (payoutConfirm.value.kind === 'approve' && approvalPin.value.trim().length < 4) return;
   payoutBusy.value = true;
   const { kind, id } = payoutConfirm.value;
   try {
@@ -804,7 +814,7 @@ const runPayoutAction = async () => {
 };
 
 const handleApprovePayout = async (id: string) => {
-  await approvePayout(id);
+  await approvePayout(id, approvalPin.value);
   selectedTransaction.value = null; // Close drawer after action
 };
 

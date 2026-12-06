@@ -188,11 +188,11 @@ export const useAdminFinances = () => {
     }
   };
 
-  const approvePayout = async (id: string) => {
+  const approvePayout = async (id: string, pin: string) => {
     const { showToast } = useCustomToast();
     loading.value = true;
     try {
-      await wallets_api.approvePayout(id);
+      await wallets_api.approvePayout(id, pin);
       showToast({ title: 'Success', message: 'Payout approved successfully', toastType: 'success' });
       await fetchFinances();
       await fetchTransactions(currentPage.value);
