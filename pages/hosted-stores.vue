@@ -10,6 +10,24 @@
       </button>
     </div>
 
+    <!-- Branding: logo and cover, with a live preview of how it will look in the directory. -->
+    <div v-if="brandingId" class="space-y-2 rounded-2xl border border-gray-200 bg-white p-4">
+      <p class="text-[12.5px] font-bold text-gray-900">Branding · {{ brandingName }}</p>
+      <div class="relative h-24 overflow-hidden rounded-xl bg-gray-100">
+        <img v-if="branding.banner" :src="branding.banner" class="h-full w-full object-cover" alt="" />
+        <div class="absolute -bottom-4 left-3 grid h-12 w-12 place-items-center overflow-hidden rounded-xl border-2 border-white bg-white">
+          <img v-if="branding.logo" :src="branding.logo" class="h-full w-full object-contain" alt="" />
+          <span v-else class="text-[10px] font-bold text-gray-400">logo</span>
+        </div>
+      </div>
+      <input v-model="branding.logo" placeholder="Logo URL" class="mt-5 w-full rounded-lg border border-gray-200 px-3 py-2 text-[12px] outline-none" />
+      <input v-model="branding.banner" placeholder="Cover image URL" class="w-full rounded-lg border border-gray-200 px-3 py-2 text-[12px] outline-none" />
+      <div class="flex justify-end gap-2">
+        <button class="rounded-lg border border-gray-200 px-3 py-2 text-[11px] font-bold text-gray-600" @click="brandingId = null">Cancel</button>
+        <button class="rounded-lg bg-[#FF5C1A] px-3 py-2 text-[11px] font-bold text-white disabled:opacity-50" :disabled="savingBranding" @click="saveBranding">{{ savingBranding ? 'Saving…' : 'Save branding' }}</button>
+      </div>
+    </div>
+
     <div v-if="creating" class="space-y-2 rounded-2xl border border-gray-200 bg-white p-4">
       <input v-model="form.name" placeholder="Store name (e.g. Item 7 (Go) - Randle)" class="w-full rounded-lg border border-gray-200 px-3 py-2 text-[12.5px] font-semibold outline-none" />
       <div class="grid grid-cols-2 gap-2">
@@ -38,7 +56,10 @@
         <p class="truncate text-[11px] text-gray-500">{{ s.address || 'No address' }}</p>
         <div class="mt-1 flex items-center justify-between gap-2">
           <p class="text-[10.5px] text-gray-400">{{ s.itemCount }} items · {{ s.subdomain }}</p>
-          <button class="rounded-md border border-gray-200 px-2 py-1 text-[10px] font-bold text-gray-700" @click="editStore(s)">Edit items</button>
+          <div class="flex gap-1">
+            <button class="rounded-md border border-gray-200 px-2 py-1 text-[10px] font-bold text-gray-700" @click="editBranding(s)">Branding</button>
+            <button class="rounded-md border border-gray-200 px-2 py-1 text-[10px] font-bold text-gray-700" @click="editStore(s)">Edit items</button>
+          </div>
         </div>
       </div>
     </div>
@@ -57,6 +78,29 @@ const creating = ref(false);
 const saving = ref(false);
 const form = ref({ name: '', category: 'food', address: '', logo: '', raw: '' });
 const editingId = ref<string | null>(null);
+const brandingId = ref<string | null>(null);
+const brandingName = ref('');
+const branding = ref({ logo: '', banner: '' });
+const savingBranding = ref(false);
+
+const editBranding = (store: any) => {
+  brandingId.value = store._id;
+  brandingName.value = store.storeName;
+  branding.value = { logo: store.logo || '', banner: store.banner || '' };
+};
+
+const saveBranding = async () => {
+  if (!brandingId.value || savingBranding.value) return;
+  savingBranding.value = true;
+  try {
+    await api.put(`/vendors/hosted-stores/${brandingId.value}`, { logo: branding.value.logo, banner: branding.value.banner });
+    toast.showToast({ title: 'Branding saved', message: 'The storefront will use the new images.', toastType: 'success' } as any);
+    brandingId.value = null;
+    await load();
+  } catch (e: any) {
+    toast.showToast({ title: 'Could not save', message: e?.response?.data?.message || 'Try again', toastType: 'error' } as any);
+  } finally { savingBranding.value = false; }
+};
 
 const editStore = async (store: any) => {
   editingId.value = store._id;
